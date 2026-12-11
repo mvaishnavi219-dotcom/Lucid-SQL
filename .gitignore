@@ -1,5 +1,6 @@
 .venv/
 .env
+.streamlit/secrets.toml
 *.duckdb
 *.duckdb.wal
 __pycache__/

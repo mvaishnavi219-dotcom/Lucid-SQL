@@ -136,12 +136,12 @@ Open `http://127.0.0.1:8501` in your browser.
 
 ## Deploying to Streamlit Community Cloud (1-Click from GitHub)
 
-`frontend/app.py` automatically seeds DuckDB on first boot and starts the FastAPI backend in the background if no external `BACKEND_URL` is set—so you can deploy the entire app directly on **Streamlit Community Cloud**:
+`streamlit_app.py` (at the repository root) automatically seeds DuckDB on first boot and starts the FastAPI backend in the background if no external `BACKEND_URL` is configured—so you can deploy the entire app directly on **Streamlit Community Cloud**:
 
-1. Push this repository to GitHub (`.env` and `*.duckdb` are safely gitignored).
-2. Go to [share.streamlit.io](https://share.streamlit.io) → **Create app** → select your GitHub repo and branch.
-3. Set **Main file path** to `frontend/app.py`.
-4. Open **Advanced settings → Secrets** and add your API key:
+1. Push this repository to GitHub (`.env`, `.streamlit/secrets.toml`, and `*.duckdb` are safely gitignored).
+2. Go to [share.streamlit.io](https://share.streamlit.io) → **Create app** → select your GitHub repo (`Lucid_SQL`) and `main` branch.
+3. Keep **Main file path** as `streamlit_app.py` (auto-detected).
+4. Open **Advanced settings → Secrets** and add your API key (see `.streamlit/secrets.toml.example`):
    ```toml
    GEMINI_API_KEY = "your-gemini-api-key"
    LLM_PROVIDER = "gemini"
