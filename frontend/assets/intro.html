@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0B1020;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: #E6EAF2;
+      user-select: none;
+    }
+
+    .splash-root {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #0B1020;
+      opacity: 1;
+      transition: opacity 500ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .splash-root.is-glide {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .splash-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(38, 50, 79, 0.36) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(38, 50, 79, 0.36) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: radial-gradient(circle at center, black 30%, transparent 78%);
+      -webkit-mask-image: radial-gradient(circle at center, black 30%, transparent 78%);
+      opacity: 0;
+      transition: opacity 850ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .splash-grid.visible { opacity: 1; }
+
+    .splash-ambience {
+      position: absolute;
+      width: 520px;
+      height: 520px;
+      border-radius: 9999px;
+      filter: blur(120px);
+      background: radial-gradient(circle, rgba(34, 211, 238, 0.14) 0%, rgba(59, 130, 246, 0.06) 45%, transparent 72%);
+      opacity: 0.35;
+      transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .splash-ambience.lit { opacity: 1; }
+
+    .graph-svg {
+      position: relative;
+      width: min(90vw, 520px);
+      height: auto;
+      overflow: visible;
+      opacity: 1;
+      transform: scale(1);
+      transition:
+        transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .graph-svg.morphed {
+      opacity: 0;
+      transform: scale(0.32);
+    }
+
+    .node-group {
+      opacity: 0;
+    }
+    .node-outer {
+      fill: rgba(148, 163, 184, 0.08);
+      stroke: #384A73;
+      stroke-width: 1.25;
+      transition: stroke 500ms ease, fill 500ms ease;
+    }
+    .node-inner {
+      fill: #64748B;
+      transition: fill 500ms ease;
+    }
+    .connected .node-outer {
+      fill: rgba(34, 211, 238, 0.14);
+      stroke: #22D3EE;
+    }
+    .connected .node-inner {
+      fill: #22D3EE;
+    }
+
+    .brand-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      padding: 24px;
+      opacity: 0;
+      transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .brand-stage.visible { opacity: 1; }
+
+    .logo-lockup {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transform: scale(0.84);
+      transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .logo-lockup.morph { transform: translate(0, 0) scale(1); }
+    .logo-lockup.glide { transform: translate(calc(-50vw + 94px), calc(-50vh + 34px)) scale(0.68); }
+
+    .wordmark {
+      font-size: clamp(32px, 4vw, 38px);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: #E6EAF2;
+      text-shadow: 0 0 28px rgba(34, 211, 238, 0.28);
+      display: flex;
+      align-items: center;
+      min-height: 46px;
+    }
+    .gradient-text {
+      background-image: linear-gradient(135deg, #22D3EE 0%, #3B82F6 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .caret {
+      display: inline-block;
+      width: 2px;
+      height: 32px;
+      margin-left: 2px;
+      background-color: #22D3EE;
+    }
+
+    .tagline {
+      margin-top: 16px;
+      font-size: 15px;
+      color: #94A3B8;
+      text-align: center;
+      letter-spacing: -0.01em;
+      opacity: 0;
+      transform: translateY(6px);
+      transition:
+        opacity 380ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tagline.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .skip-btn {
+      position: fixed;
+      bottom: 24px;
+      right: 28px;
+      background: transparent;
+      border: none;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: #64748B;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: color 200ms ease, background-color 200ms ease;
+    }
+    .skip-btn:hover {
+      color: #E6EAF2;
+      background-color: rgba(26, 36, 64, 0.55);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .splash-root, .splash-grid, .splash-ambience, .graph-svg, .logo-lockup, .tagline {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="splashRoot" class="splash-root" role="dialog" aria-label="Lucid SQL Intro">
+    <div id="splashGrid" class="splash-grid" aria-hidden="true"></div>
+    <div id="splashAmbience" class="splash-ambience" aria-hidden="true"></div>
+
+    <svg id="graphSvg" viewBox="0 0 480 300" class="graph-svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="splash-edge-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#22D3EE" />
+          <stop offset="100%" stop-color="#3B82F6" />
+        </linearGradient>
+      </defs>
+      <g id="edgesLayer"></g>
+      <g id="nodesLayer"></g>
+    </svg>
+
+    <div id="brandStage" class="brand-stage">
+      <div id="logoLockup" class="logo-lockup">
+        <svg width="48" height="48" viewBox="0 0 40 40" fill="none" style="filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.35)); flex-shrink: 0;">
+          <defs>
+            <linearGradient id="lg1" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#22D3EE" />
+              <stop offset="100%" stop-color="#3B82F6" />
+            </linearGradient>
+            <linearGradient id="lg2" x1="12" y1="8" x2="28" y2="32" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#67E8F9" />
+              <stop offset="100%" stop-color="#3B82F6" />
+            </linearGradient>
+          </defs>
+          <path d="M20 3.5L34 11.5V28.5L20 36.5L6 28.5V11.5L20 3.5Z" stroke="url(#lg1)" stroke-width="1.75" stroke-linejoin="round" fill="rgba(34, 211, 238, 0.06)" />
+          <path d="M20 11L28.5 16V25L20 30L11.5 25V16L20 11Z" stroke="url(#lg1)" stroke-width="1.25" stroke-opacity="0.55" stroke-linejoin="round" />
+          <path d="M20 11V20.5M20 20.5L28.5 25M20 20.5L11.5 25" stroke="url(#lg1)" stroke-width="1.6" stroke-linecap="round" />
+          <circle cx="20" cy="20.5" r="3" fill="url(#lg2)" />
+          <circle cx="20" cy="11" r="2" fill="#22D3EE" />
+          <circle cx="28.5" cy="25" r="2" fill="#3B82F6" />
+          <circle cx="11.5" cy="25" r="2" fill="#22D3EE" />
+        </svg>
+        <div id="wordmark" class="wordmark"></div>
+      </div>
+      <p id="tagline" class="tagline">Ask in plain English. Get answers you can trust.</p>
+    </div>
+
+    <button id="skipBtn" type="button" class="skip-btn">Skip</button>
+  </div>
+
+  <script>
+    (function () {
+      const NODES = [
+        { id: 0, sx: 88, sy: 66, gx: 240, gy: 72 },
+        { id: 1, sx: 382, sy: 54, gx: 318, gy: 116 },
+        { id: 2, sx: 410, sy: 222, gx: 318, gy: 196 },
+        { id: 3, sx: 266, sy: 256, gx: 240, gy: 238 },
+        { id: 4, sx: 76, sy: 234, gx: 162, gy: 196 },
+        { id: 5, sx: 146, sy: 138, gx: 162, gy: 116 },
+        { id: 6, sx: 298, sy: 134, gx: 240, gy: 155 }
+      ];
+      const EDGES = [
+        [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0],
+        [0, 6], [2, 6], [4, 6]
+      ];
+      const WORDMARK = 'Lucid SQL';
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      const splashRoot = document.getElementById('splashRoot');
+      const splashGrid = document.getElementById('splashGrid');
+      const splashAmbience = document.getElementById('splashAmbience');
+      const graphSvg = document.getElementById('graphSvg');
+      const edgesLayer = document.getElementById('edgesLayer');
+      const nodesLayer = document.getElementById('nodesLayer');
+      const brandStage = document.getElementById('brandStage');
+      const logoLockup = document.getElementById('logoLockup');
+      const wordmarkEl = document.getElementById('wordmark');
+      const taglineEl = document.getElementById('tagline');
+      const skipBtn = document.getElementById('skipBtn');
+
+      const timers = [];
+      let finished = false;
+      const frame = window.frameElement;
+
+      if (frame) {
+        frame.style.setProperty('position', 'fixed', 'important');
+        frame.style.setProperty('top', '0', 'important');
+        frame.style.setProperty('left', '0', 'important');
+        frame.style.setProperty('width', '100vw', 'important');
+        frame.style.setProperty('height', '100vh', 'important');
+        frame.style.setProperty('max-width', 'none', 'important');
+        frame.style.setProperty('z-index', '9999999', 'important');
+        frame.style.setProperty('border', 'none', 'important');
+      }
+
+      function hideOverlay(immediate) {
+        if (finished) return;
+        finished = true;
+        timers.forEach(clearTimeout);
+        splashRoot.classList.add('is-glide');
+        const collapseFrame = () => {
+          if (!frame) return;
+          frame.removeAttribute('height');
+          frame.style.setProperty('display', 'none', 'important');
+          frame.style.setProperty('pointer-events', 'none', 'important');
+          frame.style.setProperty('height', '0px', 'important');
+          if (frame.parentElement) {
+            frame.parentElement.style.setProperty('display', 'none', 'important');
+            frame.parentElement.style.setProperty('pointer-events', 'none', 'important');
+            frame.parentElement.style.setProperty('height', '0px', 'important');
+            frame.parentElement.style.setProperty('margin', '0', 'important');
+            frame.parentElement.style.setProperty('padding', '0', 'important');
+          }
+        };
+        if (frame) {
+          if (immediate) {
+            collapseFrame();
+          } else {
+            frame.style.transition = 'opacity 480ms cubic-bezier(0.22, 1, 0.36, 1)';
+            frame.style.opacity = '0';
+            frame.style.pointerEvents = 'none';
+            setTimeout(collapseFrame, 500);
+          }
+        }
+      }
+
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        hideOverlay(true);
+        return;
+      }
+
+      const edgeElements = EDGES.map(([fromIdx, toIdx], idx) => {
+        const from = NODES[fromIdx];
+        const to = NODES[toIdx];
+        const len = Math.hypot(to.gx - from.gx, to.gy - from.gy);
+        const line = document.createElementNS(SVG_NS, 'line');
+        line.setAttribute('x1', String(from.gx));
+        line.setAttribute('y1', String(from.gy));
+        line.setAttribute('x2', String(to.gx));
+        line.setAttribute('y2', String(to.gy));
+        line.setAttribute('stroke', 'url(#splash-edge-grad)');
+        line.setAttribute('stroke-width', '1.5');
+        line.setAttribute('stroke-opacity', '0.85');
+        line.setAttribute('stroke-dasharray', String(len));
+        line.setAttribute('stroke-dashoffset', String(len));
+        line.style.transition = `stroke-dashoffset 780ms cubic-bezier(0.22, 1, 0.36, 1) ${idx * 55}ms`;
+        edgesLayer.appendChild(line);
+        return line;
+      });
+
+      const nodeElements = NODES.map((node, idx) => {
+        const g = document.createElementNS(SVG_NS, 'g');
+        g.setAttribute('class', 'node-group');
+        g.style.transform = `translate(${node.sx}px, ${node.sy}px)`;
+        g.style.transition = `transform 760ms cubic-bezier(0.22, 1, 0.36, 1) ${idx * 35}ms, opacity 520ms cubic-bezier(0.22, 1, 0.36, 1) ${idx * 65}ms`;
+
+        const isHub = idx === 6;
+        const outer = document.createElementNS(SVG_NS, 'circle');
+        outer.setAttribute('r', isHub ? '11' : '8');
+        outer.setAttribute('class', 'node-outer');
+
+        const inner = document.createElementNS(SVG_NS, 'circle');
+        inner.setAttribute('r', isHub ? '4' : '3');
+        inner.setAttribute('class', 'node-inner');
+
+        g.appendChild(outer);
+        g.appendChild(inner);
+        nodesLayer.appendChild(g);
+        return { g, node };
+      });
+
+      function renderWordmark(count, showCaret) {
+        wordmarkEl.innerHTML = '';
+        for (let i = 0; i < count; i++) {
+          const span = document.createElement('span');
+          const ch = WORDMARK[i];
+          span.textContent = ch === ' ' ? '\u00A0' : ch;
+          if (i >= 6) span.className = 'gradient-text';
+          wordmarkEl.appendChild(span);
+        }
+        if (showCaret && count < WORDMARK.length) {
+          const caret = document.createElement('span');
+          caret.className = 'caret';
+          wordmarkEl.appendChild(caret);
+        }
+      }
+
+      timers.push(setTimeout(() => splashGrid.classList.add('visible'), 40));
+      timers.push(setTimeout(() => {
+        nodeElements.forEach(({ g }) => { g.style.opacity = '1'; });
+      }, 220));
+
+      timers.push(setTimeout(() => {
+        splashAmbience.classList.add('lit');
+        graphSvg.classList.add('connected');
+        nodeElements.forEach(({ g, node }) => {
+          g.style.transform = `translate(${node.gx}px, ${node.gy}px)`;
+        });
+        edgeElements.forEach((line) => {
+          line.setAttribute('stroke-dashoffset', '0');
+        });
+      }, 1000));
+
+      timers.push(setTimeout(() => {
+        graphSvg.classList.add('morphed');
+        brandStage.classList.add('visible');
+        logoLockup.classList.add('morph');
+        for (let i = 1; i <= WORDMARK.length; i++) {
+          timers.push(setTimeout(() => renderWordmark(i, true), 100 + i * 52));
+        }
+        timers.push(setTimeout(() => taglineEl.classList.add('visible'), 520));
+      }, 2200));
+
+      timers.push(setTimeout(() => {
+        logoLockup.classList.remove('morph');
+        logoLockup.classList.add('glide');
+        taglineEl.classList.remove('visible');
+        hideOverlay(false);
+      }, 3000));
+
+      skipBtn.addEventListener('click', () => hideOverlay(true));
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') hideOverlay(true);
+      });
+    })();
+  </script>
+</body>
+</html>

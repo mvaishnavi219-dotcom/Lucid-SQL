@@ -1,0 +1,771 @@
+version: "1.0"
+questions:
+  # ==========================================================================
+  # EASY (18 questions) — Single-entity totals, simple breakdowns, basic filters
+  # ==========================================================================
+  - id: E01
+    difficulty: easy
+    question: "What is the total net revenue?"
+    requires_order: false
+    repeat_consistency: true
+    paraphrase_group: total_net_rev
+    gold_sql: "SELECT SUM(order_total - discount_amount) AS net_revenue FROM orders"
+
+  - id: E02
+    difficulty: easy
+    question: "Calculate overall revenue after discounts."
+    requires_order: false
+    paraphrase_group: total_net_rev
+    gold_sql: "SELECT SUM(order_total - discount_amount) AS net_revenue FROM orders"
+
+  - id: E03
+    difficulty: easy
+    question: "What is the total gross revenue?"
+    requires_order: false
+    paraphrase_group: total_gross_rev
+    gold_sql: "SELECT SUM(quantity * unit_price) AS gross_revenue FROM order_items"
+
+  - id: E04
+    difficulty: easy
+    question: "How many total orders are there?"
+    requires_order: false
+    repeat_consistency: true
+    paraphrase_group: total_orders
+    gold_sql: "SELECT COUNT(DISTINCT order_id) AS order_count FROM orders"
+
+  - id: E05
+    difficulty: easy
+    question: "Give me the total number of customer orders placed."
+    requires_order: false
+    paraphrase_group: total_orders
+    gold_sql: "SELECT COUNT(DISTINCT order_id) AS order_count FROM orders"
+
+  - id: E06
+    difficulty: easy
+    question: "How many total units were sold?"
+    requires_order: false
+    gold_sql: "SELECT SUM(quantity) AS units_sold FROM order_items"
+
+  - id: E07
+    difficulty: easy
+    question: "What is the total refund amount?"
+    requires_order: false
+    gold_sql: "SELECT SUM(refund_amount) AS refund_amount FROM refunds"
+
+  - id: E08
+    difficulty: easy
+    question: "How many refund events occurred?"
+    requires_order: false
+    gold_sql: "SELECT COUNT(DISTINCT refund_id) AS refund_count FROM refunds"
+
+  - id: E09
+    difficulty: easy
+    question: "What is the total shipping revenue?"
+    requires_order: false
+    gold_sql: "SELECT SUM(shipping_cost) AS shipping_revenue FROM orders"
+
+  - id: E10
+    difficulty: easy
+    question: "What is the total discount amount given?"
+    requires_order: false
+    gold_sql: "SELECT SUM(discount_amount) AS discount_total FROM orders"
+
+  - id: E11
+    difficulty: easy
+    question: "What is the average order value?"
+    requires_order: false
+    gold_sql: "SELECT SUM(order_total) / NULLIF(COUNT(DISTINCT order_id), 0) AS average_order_value FROM orders"
+
+  - id: E12
+    difficulty: easy
+    question: "How many active customers placed an order?"
+    requires_order: false
+    gold_sql: "SELECT COUNT(DISTINCT customer_id) AS active_customers FROM orders"
+
+  - id: E13
+    difficulty: easy
+    question: "Show order count by order status."
+    requires_order: false
+    gold_sql: "SELECT status AS order_status, COUNT(DISTINCT order_id) AS order_count FROM orders GROUP BY status"
+
+  - id: E14
+    difficulty: easy
+    question: "Show net revenue by order status."
+    requires_order: false
+    gold_sql: "SELECT status AS order_status, SUM(order_total - discount_amount) AS net_revenue FROM orders GROUP BY status"
+
+  - id: E15
+    difficulty: easy
+    question: "Show refund count by refund reason."
+    requires_order: false
+    gold_sql: "SELECT refund_reason, COUNT(DISTINCT refund_id) AS refund_count FROM refunds GROUP BY refund_reason"
+
+  - id: E16
+    difficulty: easy
+    question: "Show refund amount by refund reason."
+    requires_order: false
+    gold_sql: "SELECT refund_reason, SUM(refund_amount) AS refund_amount FROM refunds GROUP BY refund_reason"
+
+  - id: E17
+    difficulty: easy
+    question: "What is the net revenue for completed orders?"
+    requires_order: false
+    gold_sql: "SELECT SUM(order_total - discount_amount) AS net_revenue FROM orders WHERE status = 'completed'"
+
+  - id: E18
+    difficulty: easy
+    question: "How many orders were cancelled?"
+    requires_order: false
+    gold_sql: "SELECT COUNT(DISTINCT order_id) AS order_count FROM orders WHERE status = 'cancelled'"
+
+  # ==========================================================================
+  # MEDIUM (18 questions) — Multi-hop joins, time grains, filters, Top-N
+  # ==========================================================================
+  - id: M01
+    difficulty: medium
+    question: "Show net revenue by region."
+    requires_order: false
+    repeat_consistency: true
+    paraphrase_group: net_rev_region
+    gold_sql: >
+      SELECT r.region_name, SUM(o.order_total - o.discount_amount) AS net_revenue
+      FROM orders o
+      JOIN customers c ON o.customer_id = c.customer_id
+      JOIN regions r ON c.region_id = r.region_id
+      GROUP BY r.region_name
+
+  - id: M02
+    difficulty: medium
+    question: "Break down revenue after discounts across geographic territories."
+    requires_order: false
+    paraphrase_group: net_rev_region
+    gold_sql: >
+      SELECT r.region_name, SUM(o.order_total - o.discount_amount) AS net_revenue
+      FROM orders o
+      JOIN customers c ON o.customer_id = c.customer_id
+      JOIN regions r ON c.region_id = r.region_id
+      GROUP BY r.region_name
+
+  - id: M03
+    difficulty: medium
+    question: "Show gross revenue by product category."
+    requires_order: false
+    repeat_consistency: true
+    gold_sql: >
+      SELECT p.category AS product_category, SUM(oi.quantity * oi.unit_price) AS gross_revenue
+      FROM order_items oi
+      JOIN products p ON oi.product_id = p.product_id
+      GROUP BY p.category
+
+  - id: M04
+    difficulty: medium
+    question: "Show units sold by product category."
+    requires_order: false
+    gold_sql: >
+      SELECT p.category AS product_category, SUM(oi.quantity) AS units_sold
+      FROM order_items oi
+      JOIN products p ON oi.product_id = p.product_id
+      GROUP BY p.category
+
+  - id: M05
+    difficulty: medium
+    question: "Show order count by customer segment."
+    requires_order: false
+    gold_sql: >
+      SELECT c.segment AS customer_segment, COUNT(DISTINCT o.order_id) AS order_count
+      FROM orders o
+      JOIN customers c ON o.customer_id = c.customer_id
+      GROUP BY c.segment
+
+  - id: M06
+    difficulty: medium
+    question: "Show net revenue by acquisition channel."
+    requires_order: false
+    gold_sql: >
+      SELECT c.acquisition_channel, SUM(o.order_total - o.discount_amount) AS net_revenue
+      FROM orders o
+      JOIN customers c ON o.customer_id = c.customer_id
+      GROUP BY c.acquisition_channel
+
+  - id: M07
+    difficulty: medium
+    question: "What are the top 5 products by gross revenue?"
+    requires_order: true
+    gold_sql: >
+      SELECT p.product_name, SUM(oi.quantity * oi.unit_price) AS gross_revenue
+      FROM order_items oi
+      JOIN products p ON oi.product_id = p.product_id
+      GROUP BY p.product_name
+      ORDER BY gross_revenue DESC
+      LIMIT 5
+
+  - id: M08
+    difficulty: medium
+    question: "What are the top 5 products by units sold?"
+    requires_order: true
+    gold_sql: >
+      SELECT p.product_name, SUM(oi.quantity) AS units_sold
+      FROM order_items oi
+      JOIN products p ON oi.product_id = p.product_id
+      GROUP BY p.product_name
+      ORDER BY units_sold DESC
+      LIMIT 5
+
+  - id: M09
+    difficulty: medium
+    question: "Show monthly net revenue in 2025."
+    requires_order: true
+    gold_sql: >
+      SELECT DATE_TRUNC('month', order_date) AS time_period, SUM(order_total - discount_amount) AS net_revenue
+      FROM orders
+      WHERE order_date >= DATE '2025-01-01' AND order_date <= DATE '2025-12-31'
+      GROUP BY DATE_TRUNC('month', order_date)
+      ORDER BY time_period ASC
+
+  - id: M10
+    difficulty: medium
+    question: "Show quarterly order count across 2024 and 2025."
+    requires_order: true
+    gold_sql: >
+      SELECT DATE_TRUNC('quarter', order_date) AS time_period, COUNT(DISTINCT order_id) AS order_count
+      FROM orders
+      GROUP BY DATE_TRUNC('quarter', order_date)
+      ORDER BY time_period ASC
+
+  - id: M11
+    difficulty: medium
+    question: "Show gross revenue by region for Electronics products."
+    requires_order: false
+    gold_sql: >
+      SELECT r.region_name, SUM(oi.quantity * oi.unit_price) AS gross_revenue
+      FROM order_items oi
+      JOIN orders o ON oi.order_id = o.order_id
+      JOIN customers c ON o.customer_id = c.customer_id
+      JOIN regions r ON c.region_id = r.region_id
+      JOIN products p ON oi.product_id = p.product_id
+      WHERE p.category = 'Electronics'
+      GROUP BY r.region_name
+
+  - id: M12
+    difficulty: medium
+    question: "Show average order value by customer segment for completed orders."
+    requires_order: false
+    gold_sql: >
+      SELECT c.segment AS customer_segment, SUM(o.order_total) / NULLIF(COUNT(DISTINCT o.order_id), 0) AS average_order_value
+      FROM orders o
+      JOIN customers c ON o.customer_id = c.customer_id
+      WHERE o.status = 'completed'
+      GROUP BY c.segment
+
+  - id: M13
+    difficulty: medium
+    question: "Show refund amount by region."
+    requires_order: false
+    gold_sql: >
+      SELECT r.region_name, SUM(rf.refund_amount) AS refund_amount
+      FROM refunds rf
+      JOIN orders o ON rf.order_id = o.order_id
+      JOIN customers c ON o.customer_id = c.customer_id
+      JOIN regions r ON c.region_id = r.region_id
+      GROUP BY r.region_name
+
+  - id: M14
+    difficulty: medium
+    question: "Show active customers by country."
+    requires_order: false
+    gold_sql: >
+      SELECT r.country, COUNT(DISTINCT o.customer_id) AS active_customers
+      FROM orders o
+      JOIN customers c ON o.customer_id = c.customer_id
+      JOIN regions r ON c.region_id = r.region_id
+      GROUP BY r.country
+
+  - id: M15
+    difficulty: medium
+    question: "What is the discount total in North America in 2025?"
+    requires_order: false
+    gold_sql: >
+      SELECT SUM(o.discount_amount) AS discount_total
+      FROM orders o
+      JOIN customers c ON o.customer_id = c.customer_id
+      JOIN regions r ON c.region_id = r.region_id
+      WHERE r.region_name = 'North America'
+        AND o.order_date >= DATE '2025-01-01'
+        AND o.order_date <= DATE '2025-12-31'
+
+  - id: M16
+    difficulty: medium
+    question: "Show weekly gross revenue in Q4 2025."
+    requires_order: true
+    gold_sql: >
+      SELECT DATE_TRUNC('week', o.order_date) AS time_period, SUM(oi.quantity * oi.unit_price) AS gross_revenue
+      FROM order_items oi
+      JOIN orders o ON oi.order_id = o.order_id
+      WHERE o.order_date >= DATE '2025-10-01' AND o.order_date <= DATE '2025-12-31'
+      GROUP BY DATE_TRUNC('week', o.order_date)
+      ORDER BY time_period ASC
+
+  - id: M17
+    difficulty: medium
+    question: "Show units sold by product sub-category for Apparel."
+    requires_order: false
+    gold_sql: >
+      SELECT p.sub_category AS product_sub_category, SUM(oi.quantity) AS units_sold
+      FROM order_items oi
+      JOIN products p ON oi.product_id = p.product_id
+      WHERE p.category = 'Apparel'
+      GROUP BY p.sub_category
+
+  - id: M18
+    difficulty: medium
+    question: "What is the net revenue from Enterprise customers in Europe?"
+    requires_order: false
+    gold_sql: >
+      SELECT SUM(o.order_total - o.discount_amount) AS net_revenue
+      FROM orders o
+      JOIN customers c ON o.customer_id = c.customer_id
+      JOIN regions r ON c.region_id = r.region_id
+      WHERE c.segment = 'Enterprise' AND r.region_name = 'Europe'
+
+  # ==========================================================================
+  # HARD (16 questions) — Multi-fact fan-out traps, 1:N filters, complex splits
+  # ==========================================================================
+  - id: H01
+    difficulty: hard
+    question: "Show total net revenue, gross revenue, and refund amount."
+    requires_order: false
+    repeat_consistency: true
+    gold_sql: >
+      SELECT
+        (SELECT SUM(order_total - discount_amount) FROM orders) AS net_revenue,
+        (SELECT SUM(quantity * unit_price) FROM order_items) AS gross_revenue,
+        (SELECT SUM(refund_amount) FROM refunds) AS refund_amount
+
+  - id: H02
+    difficulty: hard
+    question: "Compare net revenue and gross revenue by region."
+    requires_order: false
+    repeat_consistency: true
+    paraphrase_group: net_gross_region
+    gold_sql: >
+      WITH o_agg AS (
+        SELECT r.region_name, SUM(o.order_total - o.discount_amount) AS net_revenue
+        FROM orders o
+        JOIN customers c ON o.customer_id = c.customer_id
+        JOIN regions r ON c.region_id = r.region_id
+        GROUP BY r.region_name
+      ),
+      oi_agg AS (
+        SELECT r.region_name, SUM(oi.quantity * oi.unit_price) AS gross_revenue
+        FROM order_items oi
+        JOIN orders o ON oi.order_id = o.order_id
+        JOIN customers c ON o.customer_id = c.customer_id
+        JOIN regions r ON c.region_id = r.region_id
+        GROUP BY r.region_name
+      )
+      SELECT o_agg.region_name, o_agg.net_revenue, oi_agg.gross_revenue
+      FROM o_agg
+      JOIN oi_agg ON o_agg.region_name = oi_agg.region_name
+
+  - id: H03
+    difficulty: hard
+    question: "For each region, show revenue after discounts alongside item revenue."
+    requires_order: false
+    paraphrase_group: net_gross_region
+    gold_sql: >
+      WITH o_agg AS (
+        SELECT r.region_name, SUM(o.order_total - o.discount_amount) AS net_revenue
+        FROM orders o
+        JOIN customers c ON o.customer_id = c.customer_id
+        JOIN regions r ON c.region_id = r.region_id
+        GROUP BY r.region_name
+      ),
+      oi_agg AS (
+        SELECT r.region_name, SUM(oi.quantity * oi.unit_price) AS gross_revenue
+        FROM order_items oi
+        JOIN orders o ON oi.order_id = o.order_id
+        JOIN customers c ON o.customer_id = c.customer_id
+        JOIN regions r ON c.region_id = r.region_id
+        GROUP BY r.region_name
+      )
+      SELECT o_agg.region_name, o_agg.net_revenue, oi_agg.gross_revenue
+      FROM o_agg
+      JOIN oi_agg ON o_agg.region_name = oi_agg.region_name
+
+  - id: H04
+    difficulty: hard
+    question: "Show order count, units sold, and shipping revenue by region."
+    requires_order: false
+    gold_sql: >
+      WITH o_agg AS (
+        SELECT r.region_name,
+               COUNT(DISTINCT o.order_id) AS order_count,
+               SUM(o.shipping_cost) AS shipping_revenue
+        FROM orders o
+        JOIN customers c ON o.customer_id = c.customer_id
+        JOIN regions r ON c.region_id = r.region_id
+        GROUP BY r.region_name
+      ),
+      oi_agg AS (
+        SELECT r.region_name, SUM(oi.quantity) AS units_sold
+        FROM order_items oi
+        JOIN orders o ON oi.order_id = o.order_id
+        JOIN customers c ON o.customer_id = c.customer_id
+        JOIN regions r ON c.region_id = r.region_id
+        GROUP BY r.region_name
+      )
+      SELECT o_agg.region_name, o_agg.order_count, oi_agg.units_sold, o_agg.shipping_revenue
+      FROM o_agg
+      JOIN oi_agg ON o_agg.region_name = oi_agg.region_name
+
+  - id: H05
+    difficulty: hard
+    question: "Show net revenue, refund amount, and refund count by customer segment."
+    requires_order: false
+    gold_sql: >
+      WITH o_agg AS (
+        SELECT c.segment AS customer_segment, SUM(o.order_total - o.discount_amount) AS net_revenue
+        FROM orders o
+        JOIN customers c ON o.customer_id = c.customer_id
+        GROUP BY c.segment
+      ),
+      r_agg AS (
+        SELECT c.segment AS customer_segment,
+               SUM(rf.refund_amount) AS refund_amount,
+               COUNT(DISTINCT rf.refund_id) AS refund_count
+        FROM refunds rf
+        JOIN orders o ON rf.order_id = o.order_id
+        JOIN customers c ON o.customer_id = c.customer_id
+        GROUP BY c.segment
+      )
+      SELECT o_agg.customer_segment, o_agg.net_revenue, r_agg.refund_amount, r_agg.refund_count
+      FROM o_agg
+      JOIN r_agg ON o_agg.customer_segment = r_agg.customer_segment
+
+  - id: H06
+    difficulty: hard
+    question: "What is the shipping revenue and order count for orders that included Electronics?"
+    requires_order: false
+    gold_sql: >
+      SELECT SUM(o.shipping_cost) AS shipping_revenue, COUNT(DISTINCT o.order_id) AS order_count
+      FROM orders o
+      WHERE o.order_id IN (
+        SELECT DISTINCT oi.order_id
+        FROM order_items oi
+        JOIN products p ON oi.product_id = p.product_id
+        WHERE p.category = 'Electronics'
+      )
+
+  - id: H07
+    difficulty: hard
+    question: "What is the net revenue and discount total for orders containing Sports products?"
+    requires_order: false
+    gold_sql: >
+      SELECT SUM(o.order_total - o.discount_amount) AS net_revenue,
+             SUM(o.discount_amount) AS discount_total
+      FROM orders o
+      WHERE o.order_id IN (
+        SELECT DISTINCT oi.order_id
+        FROM order_items oi
+        JOIN products p ON oi.product_id = p.product_id
+        WHERE p.category = 'Sports'
+      )
+
+  - id: H08
+    difficulty: hard
+    question: "Show monthly net revenue, gross revenue, and refund amount in 2025."
+    requires_order: true
+    gold_sql: >
+      WITH o_agg AS (
+        SELECT DATE_TRUNC('month', order_date) AS time_period,
+               SUM(order_total - discount_amount) AS net_revenue
+        FROM orders
+        WHERE order_date >= DATE '2025-01-01' AND order_date <= DATE '2025-12-31'
+        GROUP BY 1
+      ),
+      oi_agg AS (
+        SELECT DATE_TRUNC('month', o.order_date) AS time_period,
+               SUM(oi.quantity * oi.unit_price) AS gross_revenue
+        FROM order_items oi
+        JOIN orders o ON oi.order_id = o.order_id
+        WHERE o.order_date >= DATE '2025-01-01' AND o.order_date <= DATE '2025-12-31'
+        GROUP BY 1
+      ),
+      r_agg AS (
+        SELECT DATE_TRUNC('month', o.order_date) AS time_period,
+               SUM(rf.refund_amount) AS refund_amount
+        FROM refunds rf
+        JOIN orders o ON rf.order_id = o.order_id
+        WHERE o.order_date >= DATE '2025-01-01' AND o.order_date <= DATE '2025-12-31'
+        GROUP BY 1
+      )
+      SELECT o_agg.time_period, o_agg.net_revenue, oi_agg.gross_revenue, COALESCE(r_agg.refund_amount, 0) AS refund_amount
+      FROM o_agg
+      JOIN oi_agg ON o_agg.time_period = oi_agg.time_period
+      LEFT JOIN r_agg ON o_agg.time_period = r_agg.time_period
+      ORDER BY o_agg.time_period ASC
+
+  - id: H09
+    difficulty: hard
+    question: "Show net revenue and units sold by acquisition channel for completed orders."
+    requires_order: false
+    gold_sql: >
+      WITH o_agg AS (
+        SELECT c.acquisition_channel, SUM(o.order_total - o.discount_amount) AS net_revenue
+        FROM orders o
+        JOIN customers c ON o.customer_id = c.customer_id
+        WHERE o.status = 'completed'
+        GROUP BY c.acquisition_channel
+      ),
+      oi_agg AS (
+        SELECT c.acquisition_channel, SUM(oi.quantity) AS units_sold
+        FROM order_items oi
+        JOIN orders o ON oi.order_id = o.order_id
+        JOIN customers c ON o.customer_id = c.customer_id
+        WHERE o.status = 'completed'
+        GROUP BY c.acquisition_channel
+      )
+      SELECT o_agg.acquisition_channel, o_agg.net_revenue, oi_agg.units_sold
+      FROM o_agg
+      JOIN oi_agg ON o_agg.acquisition_channel = oi_agg.acquisition_channel
+
+  - id: H10
+    difficulty: hard
+    question: "Compare gross revenue, discount total, and net revenue by customer segment."
+    requires_order: false
+    gold_sql: >
+      WITH o_agg AS (
+        SELECT c.segment AS customer_segment,
+               SUM(o.discount_amount) AS discount_total,
+               SUM(o.order_total - o.discount_amount) AS net_revenue
+        FROM orders o
+        JOIN customers c ON o.customer_id = c.customer_id
+        GROUP BY c.segment
+      ),
+      oi_agg AS (
+        SELECT c.segment AS customer_segment,
+               SUM(oi.quantity * oi.unit_price) AS gross_revenue
+        FROM order_items oi
+        JOIN orders o ON oi.order_id = o.order_id
+        JOIN customers c ON o.customer_id = c.customer_id
+        GROUP BY c.segment
+      )
+      SELECT o_agg.customer_segment, oi_agg.gross_revenue, o_agg.discount_total, o_agg.net_revenue
+      FROM o_agg
+      JOIN oi_agg ON o_agg.customer_segment = oi_agg.customer_segment
+
+  - id: H11
+    difficulty: hard
+    question: "Show order count and refund amount by region and customer segment."
+    requires_order: false
+    gold_sql: >
+      WITH o_agg AS (
+        SELECT r.region_name, c.segment AS customer_segment, COUNT(DISTINCT o.order_id) AS order_count
+        FROM orders o
+        JOIN customers c ON o.customer_id = c.customer_id
+        JOIN regions r ON c.region_id = r.region_id
+        GROUP BY r.region_name, c.segment
+      ),
+      r_agg AS (
+        SELECT r.region_name, c.segment AS customer_segment, SUM(rf.refund_amount) AS refund_amount
+        FROM refunds rf
+        JOIN orders o ON rf.order_id = o.order_id
+        JOIN customers c ON o.customer_id = c.customer_id
+        JOIN regions r ON c.region_id = r.region_id
+        GROUP BY r.region_name, c.segment
+      )
+      SELECT o_agg.region_name, o_agg.customer_segment, o_agg.order_count, COALESCE(r_agg.refund_amount, 0) AS refund_amount
+      FROM o_agg
+      LEFT JOIN r_agg ON o_agg.region_name = r_agg.region_name AND o_agg.customer_segment = r_agg.customer_segment
+
+  - id: H12
+    difficulty: hard
+    question: "Show quarterly gross revenue and refund amount in 2025."
+    requires_order: true
+    gold_sql: >
+      WITH oi_agg AS (
+        SELECT DATE_TRUNC('quarter', o.order_date) AS time_period,
+               SUM(oi.quantity * oi.unit_price) AS gross_revenue
+        FROM order_items oi
+        JOIN orders o ON oi.order_id = o.order_id
+        WHERE o.order_date >= DATE '2025-01-01' AND o.order_date <= DATE '2025-12-31'
+        GROUP BY 1
+      ),
+      r_agg AS (
+        SELECT DATE_TRUNC('quarter', o.order_date) AS time_period,
+               SUM(rf.refund_amount) AS refund_amount
+        FROM refunds rf
+        JOIN orders o ON rf.order_id = o.order_id
+        WHERE o.order_date >= DATE '2025-01-01' AND o.order_date <= DATE '2025-12-31'
+        GROUP BY 1
+      )
+      SELECT oi_agg.time_period, oi_agg.gross_revenue, COALESCE(r_agg.refund_amount, 0) AS refund_amount
+      FROM oi_agg
+      LEFT JOIN r_agg ON oi_agg.time_period = r_agg.time_period
+      ORDER BY oi_agg.time_period ASC
+
+  - id: H13
+    difficulty: hard
+    question: "What are the top 3 regions by average order value and active customers?"
+    requires_order: true
+    gold_sql: >
+      SELECT r.region_name,
+             SUM(o.order_total) / NULLIF(COUNT(DISTINCT o.order_id), 0) AS average_order_value,
+             COUNT(DISTINCT o.customer_id) AS active_customers
+      FROM orders o
+      JOIN customers c ON o.customer_id = c.customer_id
+      JOIN regions r ON c.region_id = r.region_id
+      GROUP BY r.region_name
+      ORDER BY average_order_value DESC
+      LIMIT 3
+
+  - id: H14
+    difficulty: hard
+    question: "Show shipping revenue and units sold by order status in 2025."
+    requires_order: false
+    gold_sql: >
+      WITH o_agg AS (
+        SELECT status AS order_status, SUM(shipping_cost) AS shipping_revenue
+        FROM orders
+        WHERE order_date >= DATE '2025-01-01' AND order_date <= DATE '2025-12-31'
+        GROUP BY status
+      ),
+      oi_agg AS (
+        SELECT o.status AS order_status, SUM(oi.quantity) AS units_sold
+        FROM order_items oi
+        JOIN orders o ON oi.order_id = o.order_id
+        WHERE o.order_date >= DATE '2025-01-01' AND o.order_date <= DATE '2025-12-31'
+        GROUP BY o.status
+      )
+      SELECT o_agg.order_status, o_agg.shipping_revenue, oi_agg.units_sold
+      FROM o_agg
+      JOIN oi_agg ON o_agg.order_status = oi_agg.order_status
+
+  - id: H15
+    difficulty: hard
+    question: "Show yearly net revenue, shipping revenue, and refund count."
+    requires_order: true
+    gold_sql: >
+      WITH o_agg AS (
+        SELECT DATE_TRUNC('year', order_date) AS time_period,
+               SUM(order_total - discount_amount) AS net_revenue,
+               SUM(shipping_cost) AS shipping_revenue
+        FROM orders
+        GROUP BY 1
+      ),
+      r_agg AS (
+        SELECT DATE_TRUNC('year', o.order_date) AS time_period,
+               COUNT(DISTINCT rf.refund_id) AS refund_count
+        FROM refunds rf
+        JOIN orders o ON rf.order_id = o.order_id
+        GROUP BY 1
+      )
+      SELECT o_agg.time_period, o_agg.net_revenue, o_agg.shipping_revenue, COALESCE(r_agg.refund_count, 0) AS refund_count
+      FROM o_agg
+      LEFT JOIN r_agg ON o_agg.time_period = r_agg.time_period
+      ORDER BY o_agg.time_period ASC
+
+  - id: H16
+    difficulty: hard
+    question: "Show active customers and units sold by customer segment for Beauty products."
+    requires_order: false
+    gold_sql: >
+      WITH o_agg AS (
+        SELECT c.segment AS customer_segment, COUNT(DISTINCT o.customer_id) AS active_customers
+        FROM orders o
+        JOIN customers c ON o.customer_id = c.customer_id
+        WHERE o.order_id IN (
+          SELECT DISTINCT oi.order_id
+          FROM order_items oi
+          JOIN products p ON oi.product_id = p.product_id
+          WHERE p.category = 'Beauty'
+        )
+        GROUP BY c.segment
+      ),
+      oi_agg AS (
+        SELECT c.segment AS customer_segment, SUM(oi.quantity) AS units_sold
+        FROM order_items oi
+        JOIN orders o ON oi.order_id = o.order_id
+        JOIN customers c ON o.customer_id = c.customer_id
+        JOIN products p ON oi.product_id = p.product_id
+        WHERE p.category = 'Beauty'
+        GROUP BY c.segment
+      )
+      SELECT o_agg.customer_segment, o_agg.active_customers, oi_agg.units_sold
+      FROM o_agg
+      JOIN oi_agg ON o_agg.customer_segment = oi_agg.customer_segment
+
+  # ==========================================================================
+  # AMBIGUOUS (12 questions) — Synonym collisions, vague time, unknown filters
+  # ==========================================================================
+  - id: A01
+    difficulty: ambiguous
+    question: "Show total revenue by region."
+    expected_ambiguity_term: "revenue"
+    gold_sql: null
+
+  - id: A02
+    difficulty: ambiguous
+    question: "What was our revenue in 2025?"
+    expected_ambiguity_term: "revenue"
+    gold_sql: null
+
+  - id: A03
+    difficulty: ambiguous
+    question: "Break down sales by product category."
+    expected_ambiguity_term: "sales"
+    gold_sql: null
+
+  - id: A04
+    difficulty: ambiguous
+    question: "Compare revenue across customer segments."
+    expected_ambiguity_term: "revenue"
+    gold_sql: null
+
+  - id: A05
+    difficulty: ambiguous
+    question: "What are the top 5 products by revenue?"
+    expected_ambiguity_term: "revenue"
+    gold_sql: null
+
+  - id: A06
+    difficulty: ambiguous
+    question: "Show monthly sales in 2025."
+    expected_ambiguity_term: "sales"
+    gold_sql: null
+
+  - id: A07
+    difficulty: ambiguous
+    question: "How many orders did we receive recently?"
+    expected_ambiguity_term: "recently"
+    gold_sql: null
+
+  - id: A08
+    difficulty: ambiguous
+    question: "What is our net revenue lately?"
+    expected_ambiguity_term: "lately"
+    gold_sql: null
+
+  - id: A09
+    difficulty: ambiguous
+    question: "Show refund count for this period."
+    expected_ambiguity_term: "this period"
+    gold_sql: null
+
+  - id: A10
+    difficulty: ambiguous
+    question: "How many units were sold in the past few weeks?"
+    expected_ambiguity_term: "past few weeks"
+    gold_sql: null
+
+  - id: A11
+    difficulty: ambiguous
+    question: "Show order count for the Gadgets product category."
+    expected_ambiguity_term: "Gadgets"
+    gold_sql: null
+
+  - id: A12
+    difficulty: ambiguous
+    question: "What is net revenue in the Antarctica region?"
+    expected_ambiguity_term: "Antarctica"
+    gold_sql: null

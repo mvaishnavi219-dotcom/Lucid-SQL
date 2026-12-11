@@ -1,0 +1,19 @@
+<svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="lucid-grad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+    <linearGradient id="lucid-node" x1="12" y1="8" x2="28" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#67E8F9"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+  </defs>
+  <path d="M20 3.5L34 11.5V28.5L20 36.5L6 28.5V11.5L20 3.5Z" stroke="url(#lucid-grad)" stroke-width="1.75" stroke-linejoin="round" fill="rgba(34, 211, 238, 0.06)"/>
+  <path d="M20 11L28.5 16V25L20 30L11.5 25V16L20 11Z" stroke="url(#lucid-grad)" stroke-width="1.25" stroke-opacity="0.55" stroke-linejoin="round"/>
+  <path d="M20 11V20.5M20 20.5L28.5 25M20 20.5L11.5 25" stroke="url(#lucid-grad)" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="20" cy="20.5" r="3" fill="url(#lucid-node)"/>
+  <circle cx="20" cy="11" r="2" fill="#22D3EE"/>
+  <circle cx="28.5" cy="25" r="2" fill="#3B82F6"/>
+  <circle cx="11.5" cy="25" r="2" fill="#22D3EE"/>
+</svg>

@@ -1,0 +1,338 @@
+version: "1.0"
+default_time_entity: orders
+
+time_grains:
+  - day
+  - week
+  - month
+  - quarter
+  - year
+
+entities:
+  orders:
+    table: orders
+    primary_key: order_id
+    time_column: order_date
+    description: "Customer purchase orders with status, shipping, discounts, and order total."
+  order_items:
+    table: order_items
+    primary_key: order_item_id
+    description: "Individual product line items inside an order (one-to-many from orders)."
+  customers:
+    table: customers
+    primary_key: customer_id
+    time_column: created_at
+    description: "Registered customers with segment, acquisition channel, and region."
+  products:
+    table: products
+    primary_key: product_id
+    description: "Product catalog with category, sub-category, cost, and list price."
+  refunds:
+    table: refunds
+    primary_key: refund_id
+    time_column: refund_date
+    description: "Partial or full order refunds (one-to-many from orders)."
+  regions:
+    table: regions
+    primary_key: region_id
+    description: "Geographic sales regions, countries, and billing currencies."
+
+joins:
+  - name: orders_to_customers
+    from: orders
+    to: customers
+    "on": "orders.customer_id = customers.customer_id"
+    type: many_to_one
+    description: "Each order belongs to one customer."
+  - name: customers_to_regions
+    from: customers
+    to: regions
+    "on": "customers.region_id = regions.region_id"
+    type: many_to_one
+    description: "Each customer is assigned to one geographic region."
+  - name: orders_to_order_items
+    from: orders
+    to: order_items
+    "on": "orders.order_id = order_items.order_id"
+    type: one_to_many
+    description: "Each order contains one or more product line items."
+  - name: order_items_to_products
+    from: order_items
+    to: products
+    "on": "order_items.product_id = products.product_id"
+    type: many_to_one
+    description: "Each order line item references one product."
+  - name: orders_to_refunds
+    from: orders
+    to: refunds
+    "on": "orders.order_id = refunds.order_id"
+    type: one_to_many
+    description: "An order may have zero, one, or multiple partial refunds."
+
+metrics:
+  gross_revenue:
+    description: "Total item-level sales before order discounts (quantity * unit price)."
+    entity: order_items
+    sql: "SUM(order_items.quantity * order_items.unit_price)"
+    synonyms:
+      - revenue
+      - sales
+      - gross sales
+      - top-line revenue
+      - item revenue
+    format: currency
+
+  net_revenue:
+    description: "Total order revenue after order-level discounts (order_total - discount_amount)."
+    entity: orders
+    sql: "SUM(orders.order_total - orders.discount_amount)"
+    synonyms:
+      - revenue
+      - sales
+      - net sales
+      - net income
+      - revenue after discounts
+    format: currency
+
+  order_count:
+    description: "Total number of distinct customer orders."
+    entity: orders
+    sql: "COUNT(DISTINCT orders.order_id)"
+    synonyms:
+      - orders
+      - number of orders
+      - total orders
+      - order volume
+    format: integer
+
+  average_order_value:
+    description: "Average gross order total per distinct order (before discounts)."
+    entity: orders
+    sql: "SUM(orders.order_total) / NULLIF(COUNT(DISTINCT orders.order_id), 0)"
+    synonyms:
+      - aov
+      - avg order value
+      - average ticket
+      - basket size
+    format: currency
+
+  units_sold:
+    description: "Total quantity of product units sold across order line items."
+    entity: order_items
+    sql: "SUM(order_items.quantity)"
+    synonyms:
+      - units
+      - quantity
+      - items sold
+      - unit volume
+    format: integer
+
+  refund_amount:
+    description: "Total dollar amount refunded across refund events."
+    entity: refunds
+    sql: "SUM(refunds.refund_amount)"
+    synonyms:
+      - refunds
+      - total refunds
+      - refunded amount
+      - returns value
+    format: currency
+
+  refund_count:
+    description: "Number of distinct refund events."
+    entity: refunds
+    sql: "COUNT(DISTINCT refunds.refund_id)"
+    synonyms:
+      - number of refunds
+      - returns count
+      - refund events
+    format: integer
+
+  shipping_revenue:
+    description: "Total shipping fees collected at the order level."
+    entity: orders
+    sql: "SUM(orders.shipping_cost)"
+    synonyms:
+      - shipping
+      - shipping fees
+      - shipping cost
+      - freight
+    format: currency
+
+  discount_total:
+    description: "Total promotional discount amount applied at the order level."
+    entity: orders
+    sql: "SUM(orders.discount_amount)"
+    synonyms:
+      - discounts
+      - total discounts
+      - promo value
+      - coupons
+    format: currency
+
+  active_customers:
+    description: "Count of distinct customers who placed at least one order."
+    entity: orders
+    sql: "COUNT(DISTINCT orders.customer_id)"
+    synonyms:
+      - buyers
+      - unique customers
+      - purchasing customers
+      - active buyers
+    format: integer
+
+dimensions:
+  order_status:
+    description: "Fulfillment lifecycle status of an order."
+    entity: orders
+    column: status
+    synonyms:
+      - status
+      - fulfillment status
+      - order state
+    allowed_values:
+      - completed
+      - cancelled
+      - returned
+      - pending
+    data_type: string
+
+  order_date:
+    description: "Date the order was placed."
+    entity: orders
+    column: order_date
+    synonyms:
+      - date
+      - order day
+      - purchase date
+    data_type: date
+
+  product_category:
+    description: "Top-level product merchandise category."
+    entity: products
+    column: category
+    synonyms:
+      - category
+      - product line
+      - department
+    allowed_values:
+      - Electronics
+      - Apparel
+      - Home
+      - Beauty
+      - Sports
+    data_type: string
+
+  product_sub_category:
+    description: "Secondary product classification within a category."
+    entity: products
+    column: sub_category
+    synonyms:
+      - sub category
+      - subcategory
+      - sub-category
+    data_type: string
+
+  product_name:
+    description: "Specific SKU / product title."
+    entity: products
+    column: product_name
+    synonyms:
+      - product
+      - item
+      - sku
+    data_type: string
+
+  customer_segment:
+    description: "Commercial tier of the customer account."
+    entity: customers
+    column: segment
+    synonyms:
+      - segment
+      - tier
+      - customer tier
+      - account type
+    allowed_values:
+      - Consumer
+      - SMB
+      - Enterprise
+    data_type: string
+
+  acquisition_channel:
+    description: "Marketing channel through which the customer was acquired."
+    entity: customers
+    column: acquisition_channel
+    synonyms:
+      - channel
+      - marketing channel
+      - source
+    allowed_values:
+      - Organic
+      - Paid Search
+      - Referral
+      - Email
+    data_type: string
+
+  region_name:
+    description: "Geographic sales region."
+    entity: regions
+    column: region_name
+    synonyms:
+      - region
+      - territory
+      - geo
+      - area
+    allowed_values:
+      - North America
+      - Europe
+      - APAC
+      - LATAM
+      - MEA
+    data_type: string
+
+  country:
+    description: "Primary market country for the region."
+    entity: regions
+    column: country
+    synonyms:
+      - market
+      - nation
+    allowed_values:
+      - United States
+      - Germany
+      - Japan
+      - Brazil
+      - UAE
+    data_type: string
+
+  refund_reason:
+    description: "Reason recorded for a customer refund."
+    entity: refunds
+    column: refund_reason
+    synonyms:
+      - return reason
+      - reason
+    allowed_values:
+      - Damaged
+      - Wrong Item
+      - Changed Mind
+      - Late Delivery
+    data_type: string
+
+  refund_date:
+    description: "Date the refund was processed."
+    entity: refunds
+    column: refund_date
+    synonyms:
+      - return date
+    data_type: date
+
+  customer_created_at:
+    description: "Date the customer account signed up."
+    entity: customers
+    column: created_at
+    synonyms:
+      - signup date
+      - join date
+      - registration date
+    data_type: date

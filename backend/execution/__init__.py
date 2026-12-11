@@ -1,0 +1,1 @@
+"""DuckDB SQL execution helper."""
